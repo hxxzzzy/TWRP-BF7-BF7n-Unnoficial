@@ -162,6 +162,17 @@ jobs:
         echo "Done building your ${{ github.event.inputs.BUILD_TARGET }}.img"
       continue-on-error: false
       
+    - name: Trim boot image
+      run: |
+        cd android-recovery
+        P=out/target/product/${{ github.event.inputs.DEVICE_NAME }}
+        python3 "$GITHUB_WORKSPACE/.github/scripts/trim.py" $P/boot.img
+        out/host/linux-x86/bin/avbtool add_hash_footer --image $P/boot.img \
+          --partition_size 33554432 --partition_name boot \
+          --prop com.android.build.boot.fingerprint:$(cat $P/build_fingerprint.txt) \
+          --prop com.android.build.boot.os_version:12
+        ls -l $P/boot.img
+
     - name: Set Build Date # Output will be use in Release
       run: |
         echo "BUILD_DATE=$(date +%Y%m%d)" >> $GITHUB_ENV
